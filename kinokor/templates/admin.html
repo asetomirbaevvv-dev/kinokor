@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinokör · Басқару панелі</title>
+<style>
+:root{--ink:#14142b;--muted:#6b6b86;--line:#e3e3ee;--bg:#f6f5fb;--card:#fff;--brand:#5b3df5;--accent:#ffd43b;--danger:#c4254b;--ok:#0f8a5f}
+@media (prefers-color-scheme:dark){:root{--ink:#ececf8;--muted:#a0a0bd;--line:#34344f;--bg:#12121f;--card:#1b1b2e;--brand:#8a74ff;--danger:#ff7391;--ok:#4fd1a1}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,"Segoe UI",Arial,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;background:var(--brand);color:#fff}
+header h1{margin:0;font-size:18px;font-weight:800;letter-spacing:-.2px}
+header a{color:#fff;margin-left:auto;opacity:.85}
+main{max-width:1100px;margin:0 auto;padding:24px;display:grid;gap:24px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;overflow-x:auto}
+h2{margin:0 0 14px;font-size:17px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap}
+button,.btn{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
+button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.danger{color:var(--danger)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.bar h2{margin:0}
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+label{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+input[type="checkbox"]{width:16px;height:16px;cursor:pointer}
+textarea{min-height:80px;resize:vertical}
+.wide{grid-column:1/-1}
+.poster-field{display:flex;gap:14px;align-items:flex-start}
+.poster-field>div{flex:1;display:grid;gap:12px}
+.thumb{width:84px;aspect-ratio:2/3;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(640px,94vw);padding:22px}
+dialog::backdrop{background:rgba(10,8,40,.55)}
+.empty{color:var(--muted);padding:12px 0}
+.muted{color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:10px 18px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+#toast.err{background:var(--danger);color:#fff}
+#check-result{margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>Kinokör · Басқару панелі</h1><a href="/">Сайтқа өту</a></header>
+<main>
+
+<section aria-labelledby="h-events">
+  <div class="bar"><h2 id="h-events">Іс-шаралар</h2><button class="primary" id="new-event">Іс-шара қосу</button></div>
+  <table>
+    <thead><tr><th>Атауы</th><th>Санаты</th><th>Жасы</th><th>Сеанс</th><th></th></tr></thead>
+    <tbody id="events"></tbody>
+  </table>
+  <p class="empty" id="events-empty" hidden>Әзірге іс-шара жоқ. «Іс-шара қосу» батырмасын басыңыз.</p>
+</section>
+
+<section id="sessions-panel" aria-labelledby="h-sessions" hidden>
+  <div class="bar">
+    <h2 id="h-sessions">Сеанстар</h2>
+    <div class="row-actions">
+      <button type="button" id="s-select-all">Бәрін таңдау</button>
+      <button type="button" class="danger" id="s-bulk-del" disabled>Таңдалғандарды өшіру</button>
+    </div>
+  </div>
+  <table>
+    <thead><tr><th style="width:36px"><input type="checkbox" id="s-check-all" aria-label="Барлық сеансты таңдау"></th><th>Уақыты</th><th>Зал</th><th>Бағасы</th><th>Сатылған</th><th></th></tr></thead>
+    <tbody id="sessions"></tbody>
+  </table>
+  <p class="empty" id="sessions-empty" hidden>Бұл іс-шараға сеанс қосылмаған.</p>
+  <form class="grid" id="session-form" style="margin-top:16px">
+    <label class="wide">Зал<select id="s-hall" required></select></label>
+    <label>Басталу уақыты<input type="datetime-local" id="s-start" required></label>
+    <label>Бағасы, ₸<input type="number" id="s-price" min="0" step="100" required></label>
+    <div class="row-actions">
+      <button class="primary" id="s-save" type="submit">Сеанс қосу</button>
+      <button type="button" id="s-cancel" hidden>Болдырмау</button>
+    </div>
+  </form>
+  <details style="margin-top:18px">
+    <summary style="cursor:pointer;font-weight:700">Бірнеше күнге сеанс қосу</summary>
+    <form class="grid" id="bulk-form" style="margin-top:12px">
+      <label class="wide">Зал<select id="b-hall" required></select></label>
+      <label>Бірінші күн<input type="date" id="b-from" required></label>
+      <label>Соңғы күн<input type="date" id="b-to" required></label>
+      <label>Уақыттар (үтірмен)<input id="b-times" value="12:00, 15:00, 18:00, 21:00" required></label>
+      <label>Бағасы, ₸<input type="number" id="b-price" min="0" step="100" required></label>
+      <div><button class="primary" type="submit">Барлық күнге қосу</button></div>
+    </form>
+    <p class="muted" style="margin:8px 0 0">Әр күнге көрсетілген уақыттардың бәрі қосылады. Залда бос емес уақыттар өткізіледі.</p>
+  </details>
+</section>
+
+<section aria-labelledby="h-check">
+  <h2 id="h-check">Билетті тексеру</h2>
+  <form class="grid" id="check-form">
+    <label>Билет коды (QR-код ішіндегі)<input id="c-code" autocomplete="off" required></label>
+    <div><button class="primary" type="submit">Тексеру</button></div>
+  </form>
+  <div id="check-result" aria-live="polite"></div>
+</section>
+
+</main>
+
+<dialog id="event-dialog">
+  <form class="grid" id="event-form" method="dialog">
+    <h2 class="wide" id="e-heading">Жаңа іс-шара</h2>
+    <label class="wide">Атауы<input id="e-title" required maxlength="200"></label>
+    <label>Санаты<select id="e-category" required></select></label>
+    <label>Ұзақтығы, минут<input type="number" id="e-duration" min="0" max="1000"></label>
+    <label>Жас шектеуі<input type="number" id="e-age" min="0" max="21" value="0"></label>
+    <div class="wide poster-field">
+      <img id="e-preview" class="thumb" alt="Постер алдын ала көрінісі" hidden>
+      <div>
+        <label>Постер файлы (JPG, PNG, WEBP, 5 МБ дейін)<input type="file" id="e-file" accept="image/jpeg,image/png,image/webp"></label>
+        <label>Постер жолы<input id="e-poster" placeholder="Бос қалдырсаңыз, постер автоматты жасалады"></label>
+      </div>
+    </div>
+    <label class="wide">Сипаттамасы<textarea id="e-desc"></textarea></label>
+    <div class="row-actions wide">
+      <button class="primary" type="submit">Сақтау</button>
+      <button type="button" id="e-cancel">Болдырмау</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtPrice = n => Number(n).toLocaleString('ru-RU') + ' ₸';
+let events = new Map(), sessions = new Map(), currentEvent = null, editingEvent = null, editingSession = null;
+
+function toast(msg, err) {
+  const t = $('toast'); t.textContent = msg; t.className = 'show' + (err ? ' err' : '');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', 3200);
+}
+async function api(method, url, body) {
+  try {
+    const r = await fetch(url, { method, headers: body ? {'Content-Type': 'application/json'} : {},
+                                 body: body ? JSON.stringify(body) : undefined });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { toast(data.error || 'Қате шықты', true); return null; }
+    return data;
+  } catch { toast('Серверге қосылу мүмкін болмады', true); return null; }
+}
+
+async function loadLookups() {
+  const d = await api('GET', '/api/admin/lookups'); if (!d) return;
+  $('e-category').innerHTML = d.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('s-hall').innerHTML = d.halls.map(h => `<option value="${h.id}">${esc(h.label)}</option>`).join('');
+  $('b-hall').innerHTML = $('s-hall').innerHTML;
+}
+
+async function loadEvents() {
+  const rows = await api('GET', '/api/admin/events'); if (!rows) return;
+  events = new Map(rows.map(e => [e.id, e]));
+  $('events-empty').hidden = rows.length > 0;
+  $('events').innerHTML = rows.map(e => `<tr>
+    <td><strong>${esc(e.title)}</strong></td><td>${esc(e.category)}</td><td>${e.age_limit ? e.age_limit + '+' : '—'}</td><td>${e.sessions}</td>
+    <td><div class="row-actions" data-id="${e.id}">
+      <button data-act="sessions">Сеанстар</button><button data-act="edit">Өңдеу</button><button data-act="del" class="danger">Өшіру</button>
+    </div></td></tr>`).join('');
+}
+$('events').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = Number(b.parentElement.dataset.id), ev = events.get(id);
+  if (b.dataset.act === 'sessions') openSessions(ev);
+  if (b.dataset.act === 'edit') openEventDialog(ev);
+  if (b.dataset.act === 'del' && confirm(`«${ev.title}» іс-шарасын және оның сеанстарын өшіреміз бе?`)) {
+    if (await api('DELETE', '/api/admin/events/' + id)) { toast('Өшірілді'); if (currentEvent?.id === id) $('sessions-panel').hidden = true; loadEvents(); }
+  }
+});
+function openEventDialog(ev) {
+  editingEvent = ev || null;
+  $('e-heading').textContent = ev ? 'Іс-шараны өңдеу' : 'Жаңа іс-шара';
+  $('e-title').value = ev?.title || ''; $('e-category').value = ev?.category_id || $('e-category').options[0]?.value;
+  $('e-duration').value = ev?.duration_min || ''; $('e-age').value = ev?.age_limit || 0;
+  $('e-poster').value = ev?.poster || ''; $('e-desc').value = ev?.description || '';
+  $('e-file').value = ''; updatePreview();
+  $('event-dialog').showModal();
+}
+const posterSrc = v => !v ? '' : (/^(https?:)?\/\//.test(v) || v.startsWith('/')) ? v : '/static/posters/' + v;
+function updatePreview() {
+  const src = posterSrc($('e-poster').value.trim()), img = $('e-preview');
+  img.hidden = !src; if (src) img.src = src;
+}
+$('e-preview').onerror = () => { $('e-preview').hidden = true; };
+$('e-poster').addEventListener('input', updatePreview);
+const storesFullPath = () => {
+  const p = [...events.values()].map(e => e.poster).filter(Boolean);
+  return !p.length || p.some(v => v.startsWith('/') || /^https?:/.test(v));
+};
+$('e-file').addEventListener('change', async () => {
+  const f = $('e-file').files[0]; if (!f) return;
+  if (f.size > 5 * 1024 * 1024) { toast('Сурет 5 МБ-тан аспауы керек', true); $('e-file').value = ''; return; }
+  const fd = new FormData(); fd.append('file', f);
+  try {
+    const r = await fetch('/api/admin/upload-poster', { method: 'POST', body: fd });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { toast(d.error || 'Жүктеу сәтсіз болды', true); return; }
+    $('e-poster').value = storesFullPath() ? d.url : d.filename;
+    updatePreview(); toast('Сурет жүктелді. Іс-шараны сақтауды ұмытпаңыз');
+  } catch { toast('Серверге қосылу мүмкін болмады', true); }
+  $('e-file').value = '';
+});
+$('new-event').onclick = () => openEventDialog(null);
+$('e-cancel').onclick = () => $('event-dialog').close();
+$('event-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = { title: $('e-title').value, category_id: $('e-category').value, duration_min: $('e-duration').value,
+                 age_limit: $('e-age').value, poster: $('e-poster').value, description: $('e-desc').value };
+  const res = editingEvent ? await api('PUT', '/api/admin/events/' + editingEvent.id, body) : await api('POST', '/api/admin/events', body);
+  if (res) { $('event-dialog').close(); toast('Сақталды'); loadEvents(); }
+});
+
+function getCheckedSessionIds() {
+  return [...$('sessions').querySelectorAll('input.s-chk:checked')].map(el => Number(el.value));
+}
+function syncBulkControls() {
+  const all = [...$('sessions').querySelectorAll('input.s-chk')];
+  const checked = all.filter(el => el.checked);
+  $('s-bulk-del').disabled = checked.length === 0;
+  $('s-bulk-del').textContent = checked.length ? `Таңдалғандарды өшіру (${checked.length})` : 'Таңдалғандарды өшіру';
+  $('s-check-all').checked = all.length > 0 && checked.length === all.length;
+  $('s-check-all').indeterminate = checked.length > 0 && checked.length < all.length;
+  $('s-select-all').textContent = all.length > 0 && checked.length === all.length ? 'Бәрін алу' : 'Бәрін таңдау';
+}
+
+async function openSessions(ev) {
+  currentEvent = ev; resetSessionForm();
+  $('h-sessions').textContent = 'Сеанстар: ' + ev.title;
+  $('sessions-panel').hidden = false; $('sessions-panel').scrollIntoView({ behavior: 'smooth' });
+  loadSessions();
+}
+async function loadSessions() {
+  const rows = await api('GET', `/api/admin/events/${currentEvent.id}/sessions`); if (!rows) return;
+  sessions = new Map(rows.map(s => [s.id, s]));
+  $('sessions-empty').hidden = rows.length > 0;
+  $('sessions').innerHTML = rows.map(s => `<tr>
+    <td><input type="checkbox" class="s-chk" value="${s.id}" aria-label="Сеансты таңдау"></td>
+    <td>${esc(s.start_time.replace('T', ' '))}</td><td>${esc(s.hall)}</td><td>${fmtPrice(s.price)}</td><td>${s.sold}</td>
+    <td><div class="row-actions" data-id="${s.id}"><button data-act="edit">Өңдеу</button><button data-act="del" class="danger">Өшіру</button></div></td></tr>`).join('');
+  syncBulkControls();
+}
+$('sessions').addEventListener('change', e => {
+  if (e.target.classList.contains('s-chk')) syncBulkControls();
+});
+$('s-check-all').addEventListener('change', () => {
+  const v = $('s-check-all').checked;
+  $('sessions').querySelectorAll('input.s-chk').forEach(el => { el.checked = v; });
+  syncBulkControls();
+});
+$('s-select-all').addEventListener('click', () => {
+  const all = [...$('sessions').querySelectorAll('input.s-chk')];
+  const allChecked = all.length > 0 && all.every(el => el.checked);
+  all.forEach(el => { el.checked = !allChecked; });
+  syncBulkControls();
+});
+$('s-bulk-del').addEventListener('click', async () => {
+  const ids = getCheckedSessionIds();
+  if (!ids.length) return;
+  if (!confirm(`Таңдалған ${ids.length} сеансты өшіреміз бе?`)) return;
+  const res = await api('POST', '/api/admin/sessions/bulk-delete', { ids });
+  if (res) {
+    let msg = `Өшірілді: ${res.deleted}`;
+    if (res.skipped_sold) msg += `, билет сатылғандықтан өткізілді: ${res.skipped_sold}`;
+    toast(msg);
+    loadSessions();
+    loadEvents();
+  }
+});
+
+function resetSessionForm() {
+  editingSession = null; $('session-form').reset(); $('s-save').textContent = 'Сеанс қосу'; $('s-cancel').hidden = true;
+}
+$('sessions').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = Number(b.parentElement.dataset.id), s = sessions.get(id);
+  if (b.dataset.act === 'edit') {
+    editingSession = s; $('s-hall').value = s.hall_id; $('s-start').value = s.start_time; $('s-price').value = s.price;
+    $('s-save').textContent = 'Өзгерісті сақтау'; $('s-cancel').hidden = false; $('s-start').focus();
+  }
+  if (b.dataset.act === 'del' && confirm('Бұл сеансты өшіреміз бе?')) {
+    if (await api('DELETE', '/api/admin/sessions/' + id)) { toast('Өшірілді'); loadSessions(); loadEvents(); }
+  }
+});
+$('s-cancel').onclick = resetSessionForm;
+$('session-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = { event_id: currentEvent.id, hall_id: $('s-hall').value, start_time: $('s-start').value, price: $('s-price').value };
+  const res = editingSession ? await api('PUT', '/api/admin/sessions/' + editingSession.id, body) : await api('POST', '/api/admin/sessions', body);
+  if (res) { toast(editingSession ? 'Сақталды' : 'Сеанс қосылды'); resetSessionForm(); loadSessions(); loadEvents(); }
+});
+
+$('bulk-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const times = $('b-times').value.split(/[,\s;]+/).filter(Boolean);
+  const res = await api('POST', '/api/admin/sessions/bulk', { event_id: currentEvent.id, hall_id: $('b-hall').value,
+    date_from: $('b-from').value, date_to: $('b-to').value, times, price: $('b-price').value });
+  if (res) { toast(`Қосылды: ${res.created}` + (res.skipped ? `, бұрыннан бар: ${res.skipped}` : '')); loadSessions(); loadEvents(); }
+});
+
+$('check-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const r = await fetch('/api/admin/ticket/' + encodeURIComponent($('c-code').value.trim()));
+  const d = await r.json().catch(() => ({})), out = $('check-result');
+  if (r.ok && d.valid) {
+    const t = d.ticket;
+    out.innerHTML = `<strong style="color:var(--ok)">Билет жарамды</strong><br>${esc(t.title)}<br>${esc(t.start_time)} · ${esc(t.venue)}, ${esc(t.hall)}<br>Қатар ${t.row_number}, орын ${t.seat_number} · ${esc(t.full_name)}`;
+  } else if (r.status === 404) {
+    out.innerHTML = '<strong style="color:var(--danger)">Мұндай билет жоқ немесе қайтарылған</strong>';
+  } else { out.textContent = d.error || 'Қате шықты'; }
+});
+
+loadLookups(); loadEvents();
+</script>
+</body>
+</html>

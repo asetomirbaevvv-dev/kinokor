@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinokör — билеттер</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="logo" href="/">Kino<b>kör</b></a>
+    <div class="nav" id="nav"></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <h1>Ең жақсы орын<br>сізді күтіп тұр!</h1>
+    <p><p>Сүйікті фильмдеріңіз бен концерттерге билеттеріңізді алыңыз. Орныңызды таңдап, онлайн төлеңіз.</p></p>
+    <input id="search" class="search" type="search" placeholder="Фильм, концерт немесе команда атауы">
+  </div>
+</section>
+
+<section class="datebar">
+  <div class="wrap">
+    <div class="dtop">
+      <h2 id="day-title">Сеанстар</h2>
+      <div class="dctl">
+        <select id="city"><option value="">Барлық қалалар</option></select>
+        <button class="nbtn" id="d-prev" aria-label="Алдыңғы күн">‹</button>
+        <input type="date" id="d-pick">
+        <button class="nbtn" id="d-next" aria-label="Келесі күн">›</button>
+        <button class="nbtn" id="d-today">Бүгін</button>
+      </div>
+    </div>
+    <div class="days" id="days"></div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="toolbar">
+    <div class="chips" id="filters"></div>
+    <div class="count" id="count"></div>
+  </div>
+  <div class="grid" id="sessions"></div>
+</main>
+
+<!-- Орын таңдау терезесі -->
+<div class="modal" id="booking" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bk-title">
+    <button class="close" aria-label="Жабу">×</button>
+    <div class="sheet-head">
+      <h2 id="bk-title"></h2>
+      <div id="bk-meta" class="meta"></div>
+      <p id="bk-desc" class="desc"></p>
+    </div>
+    <div class="sheet-body">
+      <div class="map">
+        <div class="screen"></div>
+        <div class="screen-label">Экран / сахна</div>
+        <div class="hall" id="hall"></div>
+        <div class="legend">
+          <span><i class="l-free"></i>Бос</span>
+          <span><i class="l-sel"></i>Таңдалған</span>
+          <span><i class="l-taken"></i>Сатылған</span>
+        </div>
+      </div>
+      <aside class="order">
+        <h3>Тапсырыс</h3>
+        <div class="picked" id="picked">Орын таңдалмаған</div>
+        <div class="total" id="total"></div>
+        <div id="buy-guest">
+          <p class="hint">Билет алу үшін аккаунтқа кіріңіз.</p>
+          <button class="btn" id="btn-login-first">Кіру / тіркелу</button>
+        </div>
+        <div id="buy-user" hidden>
+          <p class="hint" id="buyer"></p>
+          <button class="btn pop" id="btn-buy" disabled>Төлеуге өту</button>
+        </div>
+        <div class="msg" id="msg"></div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<!-- Кіру / тіркелу -->
+<div class="modal" id="auth" hidden>
+  <div class="sheet small" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <button class="close" aria-label="Жабу">×</button>
+    <div class="sheet-head"><h2 id="auth-title">Кіру</h2></div>
+    <div class="form">
+      <label id="l-name" hidden>Аты-жөні <input id="a-name" autocomplete="name"></label>
+      <label id="l-phone" hidden>Телефон <input id="a-phone" type="tel" autocomplete="tel"></label>
+      <label>Email <input id="a-email" type="email" autocomplete="email"></label>
+      <label>Құпиясөз <input id="a-pass" type="password" autocomplete="current-password"></label>
+      <button class="btn pop" id="a-submit">Кіру</button>
+      <div class="msg" id="a-msg"></div>
+      <button class="link" id="a-switch">Аккаунт жоқ па? Тіркелу</button>
+    </div>
+  </div>
+</div>
+
+<!-- Менің билеттерім -->
+<div class="modal" id="mytickets" hidden>
+  <div class="sheet small" role="dialog" aria-modal="true" aria-labelledby="mt-title">
+    <button class="close" aria-label="Жабу">×</button>
+    <div class="sheet-head"><h2 id="mt-title">Менің билеттерім</h2></div>
+    <div class="form" id="mt-list"></div>
+  </div>
+</div>
+
+<!-- Төлем -->
+<div class="modal" id="pay" hidden>
+  <div class="sheet small" role="dialog" aria-modal="true" aria-labelledby="pay-title">
+    <button class="close" aria-label="Жабу">×</button>
+    <div class="sheet-head"><h2 id="pay-title">Төлем</h2><div class="meta" id="pay-sum"></div></div>
+    <div class="form">
+      <div class="timer">Орындар брондалды. Қалған уақыт: <b id="pay-timer">10:00</b></div>
+      <label>Карта нөмірі <input id="p-card" inputmode="numeric" maxlength="19" placeholder="4242 4242 4242 4242"></label>
+      <label>Мерзімі <input id="p-exp" maxlength="5" placeholder="АА/ЖЖ"></label>
+      <label>CVV <input id="p-cvv" type="password" maxlength="3" inputmode="numeric"></label>
+      <button class="btn pop" id="pay-btn">Төлеу</button>
+      <div class="msg" id="pay-msg"></div>
+      <p class="hint">Оқу жобасы: нақты төлем жасалмайды, карта сақталмайды.</p>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="/static/script.js"></script>
+</body>
+</html>
